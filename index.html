@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Trivia Quest</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --bg-alt: #111827;
+        --panel: rgba(15, 23, 42, 0.82);
+        --panel-strong: #1f2937;
+        --text: #f8fafc;
+        --muted: #cbd5e1;
+        --accent: #f59e0b;
+        --accent-2: #22c55e;
+        --danger: #ef4444;
+        --border: rgba(255, 255, 255, 0.12);
+        --shadow: 0 24px 60px rgba(2, 6, 23, 0.45);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(circle at 18% 16%, rgba(255, 255, 255, 0.72), transparent 18%),
+          radial-gradient(circle at 84% 14%, rgba(191, 219, 254, 0.9), transparent 20%),
+          radial-gradient(circle at 80% 80%, rgba(147, 197, 253, 0.65), transparent 22%),
+          radial-gradient(circle at 18% 82%, rgba(191, 219, 254, 0.7), transparent 18%),
+          linear-gradient(135deg, #dbeafe 0%, #bfdbfe 45%, #93c5fd 100%);
+        background-attachment: fixed;
+      }
+
+      body::before,
+      body::after {
+        content: "";
+        position: fixed;
+        inset: auto;
+        width: 32vw;
+        height: 32vw;
+        border-radius: 50%;
+        filter: blur(24px);
+        opacity: 0.45;
+        pointer-events: none;
+        z-index: -1;
+      }
+
+      body::before {
+        top: -8vw;
+        right: -6vw;
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0));
+      }
+
+      body::after {
+        left: -7vw;
+        bottom: -10vw;
+        background: radial-gradient(circle, rgba(96, 165, 250, 0.82), rgba(96, 165, 250, 0));
+      }
+
+      .app {
+        width: min(960px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 32px 0 48px;
+      }
+
+      .hero {
+        background: linear-gradient(135deg, rgba(31, 41, 55, 0.92), rgba(15, 23, 42, 0.96));
+        border: 1px solid var(--border);
+        border-radius: 28px;
+        padding: 28px;
+        box-shadow: var(--shadow);
+      }
+
+      h1 {
+        margin: 0 0 10px;
+        font-size: clamp(2.2rem, 5vw, 4rem);
+        letter-spacing: 0.04em;
+      }
+
+      .subtitle {
+        margin: 0;
+        color: var(--muted);
+        max-width: 60ch;
+        line-height: 1.6;
+      }
+
+      .status-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 24px;
+      }
+
+      .pill {
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 999px;
+        padding: 10px 14px;
+        color: var(--text);
+        font-size: 0.95rem;
+      }
+
+      .board {
+        margin-top: 22px;
+        border: 1px solid var(--border);
+        border-radius: 28px;
+        background: var(--panel);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      .board-header {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        padding: 22px 24px;
+        border-bottom: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      .board-header h2,
+      .board-header h3 {
+        margin: 0;
+      }
+
+      .board-header p {
+        margin: 6px 0 0;
+        color: var(--muted);
+      }
+
+      .content {
+        padding: 24px;
+      }
+
+      .categories,
+      .answers {
+        display: grid;
+        gap: 14px;
+      }
+
+      .categories {
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      }
+
+      button {
+        border: none;
+        cursor: pointer;
+        font: inherit;
+      }
+
+      .category-btn,
+      .answer-btn,
+      .next-btn,
+      .restart-btn {
+        border-radius: 18px;
+        padding: 15px 16px;
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid var(--border);
+        transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+      }
+
+      .category-btn:hover,
+      .answer-btn:hover,
+      .next-btn:hover,
+      .restart-btn:hover {
+        transform: translateY(-1px);
+        background: rgba(255, 255, 255, 0.12);
+      }
+
+      .category-btn.active {
+        background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(34, 197, 94, 0.22));
+        border-color: rgba(245, 158, 11, 0.55);
+      }
+
+      .category-btn.science {
+        background: linear-gradient(135deg, #f97316, #fb7185);
+        border-color: rgba(255, 255, 255, 0.25);
+      }
+
+      .category-btn.history {
+        background: linear-gradient(135deg, #22c55e, #14b8a6);
+        border-color: rgba(255, 255, 255, 0.25);
+      }
+
+      .category-btn.entertainment {
+        background: linear-gradient(135deg, #6366f1, #ec4899);
+        border-color: rgba(255, 255, 255, 0.25);
+      }
+
+      .quiz-screen {
+        display: grid;
+        gap: 18px;
+      }
+
+      .question-card {
+        border-radius: 24px;
+        padding: 20px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border);
+      }
+
+      .question-meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        color: var(--muted);
+        margin-bottom: 12px;
+      }
+
+      .question-text {
+        margin: 0;
+        font-size: clamp(1.2rem, 2.6vw, 1.6rem);
+        line-height: 1.4;
+      }
+
+      .answer-btn {
+        text-align: left;
+      }
+
+      .answer-btn.correct {
+        background: rgba(34, 197, 94, 0.2);
+        border-color: rgba(34, 197, 94, 0.8);
+      }
+
+      .answer-btn.wrong {
+        background: rgba(239, 68, 68, 0.18);
+        border-color: rgba(239, 68, 68, 0.78);
+      }
+
+      .feedback {
+        min-height: 28px;
+        font-weight: 700;
+        color: var(--accent);
+      }
+
+      .feedback.correct {
+        color: #86efac;
+      }
+
+      .feedback.wrong {
+        color: #fca5a5;
+      }
+
+      .actions {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .next-btn,
+      .restart-btn {
+        background: linear-gradient(135deg, rgba(245, 158, 11, 0.9), rgba(234, 88, 12, 0.95));
+        color: #111827;
+        font-weight: 700;
+      }
+
+      .restart-btn {
+        background: linear-gradient(135deg, rgba(34, 197, 94, 0.88), rgba(16, 185, 129, 0.92));
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      .summary {
+        display: grid;
+        gap: 16px;
+      }
+
+      .summary-score {
+        font-size: clamp(1.8rem, 4vw, 2.8rem);
+        font-weight: 800;
+        margin: 0;
+      }
+
+      @media (max-width: 640px) {
+        .app {
+          width: min(100% - 20px, 960px);
+          padding-top: 14px;
+        }
+
+        .hero,
+        .board {
+          border-radius: 22px;
+        }
+
+        .content,
+        .board-header {
+          padding: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <section class="hero">
+        <h1>Trivia Quest</h1>
+        <p class="subtitle">
+          Choose a category and answer 10 questions in that set. Every correct answer earns 1 point, and your total score updates after each response.
+        </p>
+        <div class="status-row">
+          <div class="pill" id="scorePill">Score: 0</div>
+          <div class="pill" id="categoryPill">Category: Not selected</div>
+          <div class="pill" id="progressPill">Question: 0 / 10</div>
+        </div>
+      </section>
+
+      <section class="board" aria-live="polite">
+        <div class="board-header">
+          <div>
+            <h2 id="screenTitle">Pick a category</h2>
+            <p id="screenSubtitle">Start with any of the three categories below.</p>
+          </div>
+          <div>
+            <h3 id="scoreHeader">Total Points: 0</h3>
+            <p id="categoryHeader">No category selected</p>
+          </div>
+        </div>
+
+        <div class="content">
+          <div id="categoryScreen">
+            <div class="categories" id="categoryButtons"></div>
+          </div>
+
+          <div id="quizScreen" class="quiz-screen hidden">
+            <div class="question-card">
+              <div class="question-meta">
+                <span id="questionNumber">Question 1</span>
+                <span id="questionCategory"></span>
+              </div>
+              <p class="question-text" id="questionText"></p>
+            </div>
+
+            <div class="answers" id="answerButtons"></div>
+            <div class="feedback" id="feedback"></div>
+            <div class="actions">
+              <button class="next-btn hidden" id="nextBtn">Next Question</button>
+              <button class="restart-btn hidden" id="restartBtn">Choose Another Category</button>
+            </div>
+          </div>
+
+          <div id="summaryScreen" class="summary hidden">
+            <h2 id="summaryTitle">Category Complete</h2>
+            <p class="summary-score" id="summaryScore"></p>
+            <p id="summaryText"></p>
+            <button class="restart-btn" id="playAgainBtn">Play Another Category</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const triviaData = {
+        science: {
+          label: "Science",
+          questions: [
+            { question: "What planet is known as the Red Planet?", options: ["Venus", "Mars", "Jupiter", "Mercury"], answer: "Mars" },
+            { question: "What is the chemical symbol for water?", options: ["O2", "H2O", "CO2", "NaCl"], answer: "H2O" },
+            { question: "How many bones are in an adult human body?", options: ["206", "198", "215", "180"], answer: "206" },
+            { question: "What gas do plants absorb from the air?", options: ["Oxygen", "Nitrogen", "Carbon dioxide", "Hydrogen"], answer: "Carbon dioxide" },
+            { question: "What force keeps us on the ground?", options: ["Magnetism", "Gravity", "Friction", "Electricity"], answer: "Gravity" },
+            { question: "Which part of the cell contains genetic material?", options: ["Nucleus", "Ribosome", "Cell wall", "Cytoplasm"], answer: "Nucleus" },
+            { question: "What is the center of an atom called?", options: ["Electron", "Nucleus", "Orbit", "Molecule"], answer: "Nucleus" },
+            { question: "What is the boiling point of water at sea level in Celsius?", options: ["90", "100", "110", "120"], answer: "100" },
+            { question: "Which organ pumps blood through the body?", options: ["Brain", "Liver", "Heart", "Lung"], answer: "Heart" },
+            { question: "What is the largest planet in our solar system?", options: ["Earth", "Saturn", "Jupiter", "Neptune"], answer: "Jupiter" }
+          ]
+        },
+        history: {
+          label: "History",
+          questions: [
+            { question: "Who was the first President of the United States?", options: ["Abraham Lincoln", "Thomas Jefferson", "George Washington", "John Adams"], answer: "George Washington" },
+            { question: "In what year did World War II end?", options: ["1941", "1945", "1950", "1939"], answer: "1945" },
+            { question: "Which ancient civilization built the pyramids?", options: ["Romans", "Greeks", "Egyptians", "Mayans"], answer: "Egyptians" },
+            { question: "The Great Wall is located in which country?", options: ["India", "China", "Japan", "Korea"], answer: "China" },
+            { question: "Who discovered America for Europe in 1492?", options: ["Marco Polo", "Christopher Columbus", "Ferdinand Magellan", "Vasco da Gama"], answer: "Christopher Columbus" },
+            { question: "The Renaissance began in which country?", options: ["France", "Italy", "Spain", "England"], answer: "Italy" },
+            { question: "Who was known as the Maid of Orléans?", options: ["Cleopatra", "Joan of Arc", "Queen Victoria", "Marie Antoinette"], answer: "Joan of Arc" },
+            { question: "Which empire was ruled by Julius Caesar?", options: ["Persian", "Roman", "Ottoman", "Greek"], answer: "Roman" },
+            { question: "The Titanic sank in which year?", options: ["1912", "1905", "1920", "1898"], answer: "1912" },
+            { question: "Which war was fought between the North and South regions of the United States?", options: ["World War I", "The Civil War", "The Revolutionary War", "The Cold War"], answer: "The Civil War" }
+          ]
+        },
+        entertainment: {
+          label: "Entertainment",
+          questions: [
+            { question: "Who wrote the Harry Potter books?", options: ["J. R. R. Tolkien", "J. K. Rowling", "Suzanne Collins", "C. S. Lewis"], answer: "J. K. Rowling" },
+            { question: "What is the name of Batman's city?", options: ["Metropolis", "Gotham City", "Star City", "Central City"], answer: "Gotham City" },
+            { question: "Which movie features the quote 'May the Force be with you'?", options: ["Star Trek", "Star Wars", "The Matrix", "Avatar"], answer: "Star Wars" },
+            { question: "Who is the main character in The Lion King?", options: ["Simba", "Mufasa", "Nala", "Timon"], answer: "Simba" },
+            { question: "Which instrument has 88 keys?", options: ["Guitar", "Piano", "Violin", "Drums"], answer: "Piano" },
+            { question: "What color is Sonic the Hedgehog?", options: ["Red", "Blue", "Green", "Yellow"], answer: "Blue" },
+            { question: "Which app is known for short-form videos?", options: ["YouTube", "TikTok", "Netflix", "Spotify"], answer: "TikTok" },
+            { question: "What does 'DJ' stand for?", options: ["Digital Junior", "Disc Jockey", "Dance Jam", "Drum Joint"], answer: "Disc Jockey" },
+            { question: "Which superhero can climb walls and shoot webs?", options: ["Iron Man", "Spider-Man", "Thor", "Hulk"], answer: "Spider-Man" },
+            { question: "What is the name of the wizarding school in Harry Potter?", options: ["Hogwarts", "Neverland", "Camelot", "Avalon"], answer: "Hogwarts" }
+          ]
+        }
+      };
+
+      const state = {
+        categoryKey: null,
+        questionIndex: 0,
+        score: 0,
+        locked: false
+      };
+
+      const categoryButtons = document.getElementById("categoryButtons");
+      const categoryScreen = document.getElementById("categoryScreen");
+      const quizScreen = document.getElementById("quizScreen");
+      const summaryScreen = document.getElementById("summaryScreen");
+      const screenTitle = document.getElementById("screenTitle");
+      const screenSubtitle = document.getElementById("screenSubtitle");
+      const scoreHeader = document.getElementById("scoreHeader");
+      const categoryHeader = document.getElementById("categoryHeader");
+      const scorePill = document.getElementById("scorePill");
+      const categoryPill = document.getElementById("categoryPill");
+      const progressPill = document.getElementById("progressPill");
+      const questionNumber = document.getElementById("questionNumber");
+      const questionCategory = document.getElementById("questionCategory");
+      const questionText = document.getElementById("questionText");
+      const answerButtons = document.getElementById("answerButtons");
+      const feedback = document.getElementById("feedback");
+      const nextBtn = document.getElementById("nextBtn");
+      const restartBtn = document.getElementById("restartBtn");
+      const playAgainBtn = document.getElementById("playAgainBtn");
+      const summaryTitle = document.getElementById("summaryTitle");
+      const summaryScore = document.getElementById("summaryScore");
+      const summaryText = document.getElementById("summaryText");
+
+      function updateHeader() {
+        scoreHeader.textContent = `Total Points: ${state.score}`;
+        scorePill.textContent = `Score: ${state.score}`;
+
+        const category = state.categoryKey ? triviaData[state.categoryKey].label : "Not selected";
+        categoryHeader.textContent = state.categoryKey ? `${category} selected` : "No category selected";
+        categoryPill.textContent = `Category: ${category}`;
+
+        const progress = state.categoryKey ? `${Math.min(state.questionIndex + 1, 10)} / 10` : "0 / 10";
+        progressPill.textContent = `Question: ${progress}`;
+      }
+
+      function showScreen(screen) {
+        categoryScreen.classList.toggle("hidden", screen !== "categories");
+        quizScreen.classList.toggle("hidden", screen !== "quiz");
+        summaryScreen.classList.toggle("hidden", screen !== "summary");
+      }
+
+      function renderCategoryButtons() {
+        categoryButtons.innerHTML = "";
+
+        Object.entries(triviaData).forEach(([key, data]) => {
+          const button = document.createElement("button");
+          button.className = "category-btn";
+          button.classList.add(key);
+          button.textContent = `${data.label} - 10 Questions`;
+          button.addEventListener("click", () => startCategory(key));
+          categoryButtons.appendChild(button);
+        });
+      }
+
+      function startCategory(categoryKey) {
+        state.categoryKey = categoryKey;
+        state.questionIndex = 0;
+        state.score = 0;
+        state.locked = false;
+        feedback.textContent = "";
+        nextBtn.classList.add("hidden");
+        restartBtn.classList.add("hidden");
+        showScreen("quiz");
+        renderQuestion();
+        updateHeader();
+      }
+
+      function renderQuestion() {
+        const currentCategory = triviaData[state.categoryKey];
+        const currentQuestion = currentCategory.questions[state.questionIndex];
+
+        questionNumber.textContent = `Question ${state.questionIndex + 1}`;
+        questionCategory.textContent = currentCategory.label;
+        questionText.textContent = currentQuestion.question;
+        answerButtons.innerHTML = "";
+        feedback.textContent = "";
+        feedback.className = "feedback";
+        state.locked = false;
+        nextBtn.classList.add("hidden");
+        restartBtn.classList.add("hidden");
+
+        currentQuestion.options.forEach((option) => {
+          const button = document.createElement("button");
+          button.className = "answer-btn";
+          button.textContent = option;
+          button.addEventListener("click", () => handleAnswer(button, option));
+          answerButtons.appendChild(button);
+        });
+
+        updateHeader();
+      }
+
+      function handleAnswer(button, selectedAnswer) {
+        if (state.locked) {
+          return;
+        }
+
+        state.locked = true;
+
+        const currentQuestion = triviaData[state.categoryKey].questions[state.questionIndex];
+        const buttons = Array.from(answerButtons.querySelectorAll("button"));
+        const isCorrect = selectedAnswer === currentQuestion.answer;
+
+        buttons.forEach((item) => {
+          item.disabled = true;
+          if (item.textContent === currentQuestion.answer) {
+            item.classList.add("correct");
+          }
+        });
+
+        if (isCorrect) {
+          state.score += 1;
+          button.classList.add("correct");
+          feedback.textContent = "Correct! +1 point.";
+          feedback.classList.add("correct");
+        } else {
+          button.classList.add("wrong");
+          feedback.textContent = `Incorrect. The correct answer was ${currentQuestion.answer}.`;
+          feedback.classList.add("wrong");
+        }
+
+        updateHeader();
+        nextBtn.classList.remove("hidden");
+      }
+
+      function nextQuestion() {
+        state.questionIndex += 1;
+
+        if (state.questionIndex >= triviaData[state.categoryKey].questions.length) {
+          finishCategory();
+          return;
+        }
+
+        renderQuestion();
+      }
+
+      function finishCategory() {
+        const totalQuestions = triviaData[state.categoryKey].questions.length;
+        summaryTitle.textContent = `${triviaData[state.categoryKey].label} Complete`;
+        summaryScore.textContent = `${state.score} / ${totalQuestions} points`;
+        summaryText.textContent = state.score === totalQuestions
+          ? "Perfect score. Pick another category and keep going."
+          : "You can replay the category or switch to another one.";
+        showScreen("summary");
+        updateHeader();
+      }
+
+      function resetToCategorySelect() {
+        state.categoryKey = null;
+        state.questionIndex = 0;
+        state.score = 0;
+        state.locked = false;
+        showScreen("categories");
+        screenTitle.textContent = "Pick a category";
+        screenSubtitle.textContent = "Start with any of the three categories below.";
+        updateHeader();
+      }
+
+      nextBtn.addEventListener("click", nextQuestion);
+      restartBtn.addEventListener("click", resetToCategorySelect);
+      playAgainBtn.addEventListener("click", resetToCategorySelect);
+
+      renderCategoryButtons();
+      resetToCategorySelect();
+    </script>
+  </body>
+</html>
